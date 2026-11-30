@@ -1,0 +1,88 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#151c45">
+  <title>{% block title %}Overview{% endblock %} - Raket admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/adminpanel.css' %}?v=1">
+</head>
+<body class="ap">
+  <a href="#main" class="skip-link">Skip to content</a>
+
+  <div class="ap-shell">
+    <aside class="ap-rail" id="ap-rail" data-rail>
+      <div class="ap-rail__top">
+        <a href="{% url 'adminpanel:overview' %}" class="ap-brand" aria-label="Raket admin home">
+          <img src="{% static 'image/raket_logo.png' %}" alt="Raket" width="60" height="32">
+          <span class="ap-brand__tag">Admin</span>
+        </a>
+        <button type="button" class="ap-rail__toggle" aria-expanded="false" aria-controls="ap-rail-body" data-rail-toggle>
+          <span class="sr-only">Menu</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+
+      <div class="ap-rail__body" id="ap-rail-body">
+        <nav class="ap-nav" aria-label="Admin">
+          <a href="{% url 'adminpanel:overview' %}" class="ap-nav__link"{% if section == 'overview' %} aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></svg>
+            Overview
+          </a>
+          <a href="{% url 'adminpanel:people' %}" class="ap-nav__link"{% if section == 'people' %} aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.4-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M17 5.5a3.2 3.2 0 0 1 0 6M18.5 14.7c1.8.6 2.8 2.2 3 5.3"/></svg>
+            People
+          </a>
+          <a href="{% url 'adminpanel:jobs' %}" class="ap-nav__link"{% if section == 'jobs' %} aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></svg>
+            Jobs
+          </a>
+          <a href="{% url 'adminpanel:applications' %}" class="ap-nav__link"{% if section == 'applications' %} aria-current="page"{% endif %}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M14.5 3.5v4.5H19M9.5 14l2 2 3.5-4"/></svg>
+            Applications
+          </a>
+        </nav>
+
+        <div class="ap-rail__foot">
+          <a href="{% url 'jobs:home' %}" class="ap-nav__link">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+            View the site
+          </a>
+          <div class="ap-me">
+            <span class="avatar" aria-hidden="true">{{ account_name|slice:":1"|upper }}</span>
+            <span class="ap-me__name" title="{{ account_name }}">{{ account_name }}</span>
+          </div>
+          <button type="button" class="ap-signout" data-logout>Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ap-main">
+      <main id="main" class="ap-page">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <dialog class="ap-dialog" id="ap-confirm" aria-labelledby="ap-confirm-title">
+    <h2 id="ap-confirm-title" data-confirm-title>Are you sure?</h2>
+    <p data-confirm-text></p>
+    <form method="dialog">
+      <button type="submit" value="cancel" class="btn btn--ghost">Cancel</button>
+      <button type="submit" value="confirm" class="btn btn--primary" data-confirm-ok>Confirm</button>
+    </form>
+  </dialog>
+
+  <p class="ap-toast" role="alert" data-toast hidden></p>
+
+  <script src="{% static 'js/api.js' %}?v=2"></script>
+  <script src="{% static 'js/navbar.js' %}?v=4"></script>
+  <script src="{% static 'js/adminpanel.js' %}?v=1"></script>
+</body>
+</html>

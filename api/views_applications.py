@@ -1,10 +1,12 @@
 """Apply, Manage applicants (hire/reject/view resume) and Applied jobs endpoints."""
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404
 
-from jobs.models import Application, Job
+from accounts.models import is_site_admin
+from jobs.application_rules import clean_application_input
+from jobs.models import Application, ApplicationAttachment, Job
 
 from .serializers import applicant_application_dict, owner_application_dict
 from .utils import (
@@ -44,13 +46,31 @@ def _status_counts(qs):
     }
 
 
+def _apply_input(request):
+    """(data, uploads) from either a JSON body or the pop-up's multipart form."""
+    if (request.content_type or "").startswith("multipart/"):
+        post = request.POST
+        data = {
+            "cover_note": post.get("cover_note", ""),
+            "skills": post.get("skills", ""),
+            "work_proof_note": post.get("work_proof_note", ""),
+            "proof_links": post.getlist("proof_links"),
+        }
+        return data, request.FILES.getlist("attachments")
+    return json_body(request), []
+
+
 @api_view("POST")
 def apply_to_job(request, job_id):
+    """Apply with skills (required), a message and proof of work (links, a note, photos/PDFs).
+
+    Send JSON for text only, or multipart/form-data to attach files.
+    """
     user = require_role(request, SEEKER)
-    data = json_body(request)
-    cover_note = (data.get("cover_note") or "").strip()
-    if len(cover_note) > 2000:
-        raise ApiError(400, "validation_error", "Cover note is too long.", {"cover_note": ["Max 2000 characters."]})
+    data, uploads = _apply_input(request)
+    cleaned, files, errors = clean_application_input(data, uploads)
+    if errors:
+        raise ApiError(400, "validation_error", "Please fix the highlighted fields.", errors)
 
     with transaction.atomic():
         job = get_object_or_404(Job.objects.select_for_update(), pk=job_id)
@@ -60,9 +80,21 @@ def apply_to_job(request, job_id):
             raise ApiError(403, "own_job", "You can't apply to your own job post.")
         if Application.objects.filter(job=job, applicant=user).exists():
             raise ApiError(409, "already_applied", "You've already applied to this job.")
-        app = Application.objects.create(job=job, applicant=user, cover_note=cover_note)
+        app = Application.objects.create(job=job, applicant=user, **cleaned)
+        for upload, content_type in files:
+            ApplicationAttachment.objects.create(
+                application=app,
+                file=upload,
+                original_name=(upload.name or "file")[:255],
+                content_type=content_type,
+                size=upload.size,
+            )
 
-    app = Application.objects.select_related("job", "job__posted_by", "job__posted_by__profile").get(pk=app.pk)
+    app = (
+        Application.objects.select_related("job", "job__posted_by", "job__posted_by__profile")
+        .prefetch_related("attachments")
+        .get(pk=app.pk)
+    )
     return JsonResponse({"application": applicant_application_dict(app)}, status=201)
 
 
@@ -82,7 +114,11 @@ def my_applications(request):
             | Q(job__location__icontains=q)
             | Q(job__posted_by__profile__full_name__icontains=q)
         )
-    qs = qs.select_related("job", "job__posted_by", "job__posted_by__profile").order_by("-created_at", "-id")
+    qs = (
+        qs.select_related("job", "job__posted_by", "job__posted_by__profile")
+        .prefetch_related("attachments")
+        .order_by("-created_at", "-id")
+    )
 
     items, meta = paginate(request, qs)
     return JsonResponse(
@@ -108,7 +144,11 @@ def job_applicants(request, job_id):
     q = request.GET.get("q", "").strip()
     if q:
         qs = qs.filter(applicant__profile__full_name__icontains=q)
-    qs = qs.select_related("applicant", "applicant__profile").order_by("created_at", "id")
+    qs = (
+        qs.select_related("applicant", "applicant__profile")
+        .prefetch_related("attachments")
+        .order_by("created_at", "id")
+    )
 
     items, meta = paginate(request, qs, default_size=9)
     return JsonResponse(
@@ -192,6 +232,36 @@ def withdraw(request, application_id):
         raise ApiError(409, "already_hired", "You've been hired for this job and can't withdraw here.")
     app.delete()
     return JsonResponse({"ok": True})
+
+
+@api_view("GET")
+def application_attachment(request, application_id, attachment_id):
+    """A photo or PDF sent with an application.
+
+    Visible to the applicant, the household that posted the job, and the site admin.
+    """
+    user = require_auth(request)
+    attachment = get_object_or_404(
+        ApplicationAttachment.objects.select_related("application__job"),
+        pk=attachment_id,
+        application_id=application_id,
+    )
+    app = attachment.application
+    if not (
+        app.applicant_id == user.pk
+        or app.job.posted_by_id == user.pk
+        or is_site_admin(user)
+    ):
+        raise ApiError(403, "forbidden", "You can't view this file.")
+    try:
+        handle = attachment.file.open("rb")
+    except FileNotFoundError:
+        raise Http404
+    response = FileResponse(
+        handle, content_type=attachment.content_type, filename=attachment.original_name
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @api_view("GET")

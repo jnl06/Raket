@@ -1,0 +1,92 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}People{% endblock %}
+
+{% block content %}
+<header class="ap-head">
+  <div>
+    <h1>People</h1>
+    <p class="ap-head__sub">Everyone with a Raket account. Deactivating someone stops them from signing in. Their posts and applications stay as they are.</p>
+  </div>
+</header>
+
+<div class="ap-tools">
+  {% include "adminpanel/_tabs.html" %}
+  {% include "adminpanel/_search.html" with placeholder="Search name, email or phone" %}
+</div>
+
+{% if people %}
+<div class="ap-table-wrap">
+  <div class="ap-scroll">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th scope="col">Person</th>
+          <th scope="col">Role</th>
+          <th scope="col">Phone</th>
+          <th scope="col">Joined</th>
+          <th scope="col">Activity</th>
+          <th scope="col">Account</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for person in people %}
+        <tr>
+          <td class="ap-cell--main">
+            <div class="ap-person">
+              <span class="avatar" aria-hidden="true">{{ person.display|slice:":1"|upper }}</span>
+              <div>
+                <p class="ap-person__name">{{ person.display }}</p>
+                <p class="ap-person__sub">{{ person.email|default:person.get_username }}</p>
+              </div>
+            </div>
+          </td>
+          <td data-label="Role">{{ person.role_label }}</td>
+          <td data-label="Phone">{{ person.profile.phone|default:"–" }}</td>
+          <td data-label="Joined">{{ person.date_joined|date:"M j, Y" }}</td>
+          <td data-label="Activity">
+            {% if person.is_admin %}<span class="muted">–</span>
+            {% elif person.profile.role == 'job_provider' %}{{ person.jobs_posted }} job{{ person.jobs_posted|pluralize }} posted
+            {% else %}{{ person.applications_sent }} application{{ person.applications_sent|pluralize }} sent{% endif %}
+          </td>
+          <td data-label="Account">
+            {% if person.is_admin %}<span class="ap-pill ap-pill--admin">Admin (you)</span>
+            {% elif person.is_active %}<span class="ap-pill ap-pill--active">Active</span>
+            {% else %}<span class="ap-pill ap-pill--deactivated">Deactivated</span>{% endif %}
+          </td>
+          <td class="ap-cell--end">
+            {% if not person.is_admin %}
+              {% if person.is_active %}
+              <button type="button" class="btn btn--ghost btn--sm btn--danger"
+                data-ap-action="patch" data-url="{% url 'api:admin_user' user_id=person.pk %}" data-body='{"is_active": false}'
+                data-confirm-title="Deactivate {{ person.display }}?"
+                data-confirm="They won't be able to sign in until you reactivate them."
+                data-confirm-label="Deactivate" data-danger data-busy="Saving…">Deactivate</button>
+              {% else %}
+              <button type="button" class="btn btn--ghost btn--sm"
+                data-ap-action="patch" data-url="{% url 'api:admin_user' user_id=person.pk %}" data-body='{"is_active": true}'
+                data-busy="Saving…">Reactivate</button>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "adminpanel/_pager.html" %}
+{% else %}
+<div class="ap-table-wrap ap-empty">
+  {% if q or tab %}
+  <h2>No one matches.</h2>
+  <p>Try a different name, or clear the search.</p>
+  <a href="{% url 'adminpanel:people' %}" class="btn btn--ghost btn--sm">Show everyone</a>
+  {% else %}
+  <h2>No one has signed up yet.</h2>
+  <p>New accounts show up here.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

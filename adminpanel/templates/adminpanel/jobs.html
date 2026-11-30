@@ -1,0 +1,87 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Jobs{% endblock %}
+
+{% block content %}
+<header class="ap-head">
+  <div>
+    <h1>Jobs</h1>
+    <p class="ap-head__sub">Every post, open or closed. Close a post to stop new applicants, or delete it. Deleting also removes its applications.</p>
+  </div>
+</header>
+
+<div class="ap-tools">
+  {% include "adminpanel/_tabs.html" %}
+  {% include "adminpanel/_search.html" with placeholder="Search title, place or household" %}
+</div>
+
+{% if jobs %}
+<div class="ap-table-wrap">
+  <div class="ap-scroll">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th scope="col">Job</th>
+          <th scope="col">Household</th>
+          <th scope="col">Work date</th>
+          <th scope="col">Pay</th>
+          <th scope="col">Applicants</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td class="ap-cell--main">
+            <p class="ap-title"><a href="{% url 'jobs:job_detail' job.pk %}">{{ job.title }}</a></p>
+            <p class="ap-sub">{{ job.get_category_display }}, {{ job.location }}</p>
+          </td>
+          <td data-label="Household">{{ job.household_name }}</td>
+          <td data-label="Work date">{{ job.work_date|date:"M j, Y" }}{% if job.work_date_passed %} <span class="ap-sub">(passed)</span>{% endif %}</td>
+          <td data-label="Pay">{{ job.payment_phrase }}</td>
+          <td data-label="Applicants">{{ job.applicant_count }}{% if job.hired_count %} <span class="ap-sub">({{ job.hired_count }} hired)</span>{% endif %}</td>
+          <td data-label="Status">
+            {% if job.status == 'closed' %}<span class="ap-pill ap-pill--closed">Closed</span>
+            {% else %}<span class="ap-pill ap-pill--active">Active</span>{% endif %}
+          </td>
+          <td class="ap-cell--end">
+            <span class="ap-actions">
+              {% if job.status == 'active' %}
+              <button type="button" class="btn btn--ghost btn--sm"
+                data-ap-action="patch" data-url="{% url 'api:admin_job' job_id=job.pk %}" data-body='{"status": "closed"}'
+                data-confirm-title="Close {{ job.title }}?"
+                data-confirm="New people won't be able to apply. Existing applications stay."
+                data-confirm-label="Close job" data-busy="Closing…">Close</button>
+              {% elif not job.work_date_passed %}
+              <button type="button" class="btn btn--ghost btn--sm"
+                data-ap-action="patch" data-url="{% url 'api:admin_job' job_id=job.pk %}" data-body='{"status": "active"}'
+                data-busy="Reopening…">Reopen</button>
+              {% endif %}
+              <button type="button" class="btn btn--ghost btn--sm btn--danger"
+                data-ap-action="delete" data-url="{% url 'api:admin_job' job_id=job.pk %}"
+                data-confirm-title="Delete {{ job.title }}?"
+                data-confirm="This removes the post{% if job.applicant_count %} and its {{ job.applicant_count }} application{{ job.applicant_count|pluralize }}{% endif %} for good."
+                data-confirm-label="Delete job" data-danger data-busy="Deleting…">Delete</button>
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "adminpanel/_pager.html" %}
+{% else %}
+<div class="ap-table-wrap ap-empty">
+  {% if q or tab %}
+  <h2>No jobs match.</h2>
+  <p>Try different words, or clear the search.</p>
+  <a href="{% url 'adminpanel:jobs' %}" class="btn btn--ghost btn--sm">Show all jobs</a>
+  {% else %}
+  <h2>No jobs have been posted yet.</h2>
+  <p>Posts from job providers show up here.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

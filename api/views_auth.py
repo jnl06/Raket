@@ -49,7 +49,7 @@ def register(request):
     errors = {}
 
     role = data.get("role", Profile.Role.SEEKER)
-    if role not in Profile.Role.values:
+    if role not in Profile.SIGNUP_ROLES:  # "admin" is never self-service
         errors["role"] = ["Choose Job Seeker or Job Provider."]
 
     full_name = (data.get("full_name") or "").strip()
@@ -117,6 +117,13 @@ def login_view(request):
     match = User.objects.filter(email__iexact=identifier).first()
     user = authenticate(request, username=match.get_username() if match else identifier, password=password)
     if user is None:
+        # Only tell a deactivated person once they've proven the password is theirs.
+        if match and not match.is_active and match.check_password(password):
+            raise ApiError(
+                403,
+                "account_deactivated",
+                "This account has been deactivated. Contact Raket support.",
+            )
         raise ApiError(401, "invalid_credentials", "Incorrect email or password.")
 
     login(request, user)

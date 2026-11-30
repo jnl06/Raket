@@ -16,6 +16,9 @@
       {% url 'jobs:manage_applicants' as applicants_url %}
       {% with view=request.resolver_match.view_name %}
 
+      {% if account_role == 'admin' %}
+      <a href="{% url 'adminpanel:overview' %}" class="navbar__link">Admin panel</a>
+      {% else %}
       <div class="navbar__item" data-dropdown>
         <button type="button" class="navbar__link navbar__link--menu{% if view == 'jobs:job_list' or view == 'jobs:job_detail' or view == 'jobs:my_applications' %} is-active{% endif %}" aria-expanded="false" aria-controls="menu-workers" data-dropdown-toggle>
           For workers
@@ -38,6 +41,7 @@
           <li><a href="{{ applicants_url }}"{% if view == 'jobs:manage_applicants' %} aria-current="page"{% endif %}>Manage applicants</a></li>
         </ul>
       </div>
+      {% endif %}
       {% endwith %}
 
       <div class="navbar__account">

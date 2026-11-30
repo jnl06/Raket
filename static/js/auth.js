@@ -68,8 +68,10 @@
     return el.value;
   }
 
-  function goNext(form) {
-    window.location.href = form.dataset.next || "/";
+  function goNext(form, user) {
+    var next = form.dataset.next;
+    if (!next && user && user.role === "admin") next = "/admin-panel/";
+    window.location.href = next || "/";
   }
 
   var handlers = {
@@ -79,7 +81,7 @@
         password: value(form, "password"),
         remember_me: value(form, "remember_me"),
       }).then(function (res) {
-        if (res.ok) return goNext(form);
+        if (res.ok) return goNext(form, res.data.user);
         showErrors(form, res.error);
       });
     },

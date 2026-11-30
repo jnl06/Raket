@@ -1,4 +1,6 @@
 """Plain functions that turn model instances into JSON-ready dicts."""
+from django.urls import reverse
+
 from accounts.models import display_name
 from jobs.models import Application, Job
 
@@ -91,6 +93,30 @@ def job_dict(job, *, detail=False, owner_view=False, my_application=None, viewer
     return data
 
 
+def attachment_dict(att):
+    return {
+        "id": att.pk,
+        "name": att.original_name,
+        "content_type": att.content_type,
+        "is_image": att.is_image,
+        "size": att.size,
+        "url": reverse(
+            "api:application_attachment",
+            kwargs={"application_id": att.application_id, "attachment_id": att.pk},
+        ),
+    }
+
+
+def proof_dict(app):
+    """What the applicant sent: skills, proof note, links and files."""
+    return {
+        "skills": app.skill_list,
+        "work_proof_note": app.work_proof_note,
+        "proof_links": list(app.proof_links or []),
+        "attachments": [attachment_dict(a) for a in app.attachments.all()],
+    }
+
+
 def applicant_application_dict(app):
     """An application as the applicant sees it (Applied jobs screen)."""
     job = app.job
@@ -100,6 +126,7 @@ def applicant_application_dict(app):
         "applied_at": app.created_at.isoformat(),
         "updated_at": app.updated_at.isoformat(),
         "cover_note": app.cover_note,
+        **proof_dict(app),
         "job": {
             "id": job.pk,
             "title": job.title,
@@ -125,6 +152,7 @@ def owner_application_dict(app, profile):
         "status": _choice(app, "status"),
         "applied_at": app.created_at.isoformat(),
         "cover_note": app.cover_note,
+        **proof_dict(app),
         "applicant": {
             "id": app.applicant_id,
             "name": profile.full_name,

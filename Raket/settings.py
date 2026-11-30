@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'jobs',
     'api',
     'accounts',
+    'adminpanel',
 ]
 
 MIDDLEWARE = [
@@ -147,6 +148,11 @@ FRONTEND_URL = os.environ.get('RAKET_FRONTEND_URL', 'http://127.0.0.1:8000')
 # Resume uploads (API: POST /api/me/)
 RESUME_ALLOWED_EXTENSIONS = ('.pdf', '.doc', '.docx')
 RESUME_MAX_BYTES = 5 * 1024 * 1024
+
+# Proof-of-work files sent with a job application (API: POST /api/jobs/<id>/apply/)
+APPLICATION_ATTACHMENT_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.webp', '.pdf')
+APPLICATION_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
+APPLICATION_ATTACHMENT_MAX_FILES = 5
 
 # Where @login_required style redirects send visitors.
 LOGIN_URL = 'accounts:signin'

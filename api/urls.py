@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import views_admin as site_admin
 from . import views_applications as apps
 from . import views_auth as auth
 from . import views_jobs as jobs
@@ -31,4 +32,12 @@ urlpatterns = [
     # --- applications ---
     path("applications/<int:application_id>/", apps.application_detail, name="application_detail"),
     path("applications/<int:application_id>/resume/", apps.application_resume, name="application_resume"),
+    path(
+        "applications/<int:application_id>/attachments/<int:attachment_id>/",
+        apps.application_attachment,
+        name="application_attachment",
+    ),
+    # --- site admin (the one admin account only) ---
+    path("admin/users/<int:user_id>/", site_admin.admin_user, name="admin_user"),
+    path("admin/jobs/<int:job_id>/", site_admin.admin_job, name="admin_job"),
 ]

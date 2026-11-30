@@ -5,7 +5,7 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'css/jobs.css' %}?v=6">
-  <link rel="stylesheet" href="{% static 'css/manage.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/manage.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -37,6 +37,30 @@
 
         {% if app.skills %}<ul class="row-card__chips">{% for skill in app.skills %}<li class="chip">{{ skill }}</li>{% endfor %}</ul>{% endif %}
         {% if app.cover_note %}<p class="row-card__note">“{{ app.cover_note }}”</p>{% endif %}
+
+        {% if app.work_proof_note or app.proof_links or app.files %}
+        <div class="proof">
+          <p class="proof__title">Proof of work</p>
+          {% if app.work_proof_note %}<p class="proof__note">{{ app.work_proof_note }}</p>{% endif %}
+          {% if app.proof_links %}
+          <ul class="proof__links">
+            {% for link in app.proof_links %}<li><a href="{{ link }}" class="text-link" target="_blank" rel="noopener noreferrer nofollow">{{ link }}</a></li>{% endfor %}
+          </ul>
+          {% endif %}
+          {% if app.files %}
+          <ul class="proof__files">
+            {% for file in app.files %}
+            <li>
+              <a href="{% url 'api:application_attachment' application_id=app.pk attachment_id=file.pk %}" target="_blank" rel="noopener" title="{{ file.original_name }}">
+                {% if file.is_image %}<img src="{% url 'api:application_attachment' application_id=app.pk attachment_id=file.pk %}" alt="{{ file.original_name }}" loading="lazy">
+                {% else %}<span class="proof__doc"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M14.5 3.5v4.5H19M9 13h6M9 16.5h6"/></svg><span>{{ file.original_name }}</span></span>{% endif %}
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endif %}
 
         <ul class="row-card__facts">
           {% if app.profile.resume %}<li><a href="{% url 'api:application_resume' application_id=app.pk %}" class="text-link">Download resume</a></li>{% endif %}

@@ -59,11 +59,24 @@ applicants, Applied jobs, Log in and Sign up.
 
 | Method & path | Notes |
 |---|---|
-| `POST /api/jobs/{id}/apply/` | Seekers only. Optional `{cover_note}`. `409 already_applied` / `job_closed`; `403 own_job` |
+| `POST /api/jobs/{id}/apply/` | Seekers only. `skills` (required: list or comma text, up to 10, 30 chars each); optional `cover_note`, `work_proof_note` (≤ 1500), `proof_links` (up to 5 web links). Send JSON, or `multipart/form-data` to add up to 5 `attachments` (.jpg .png .webp .pdf, ≤ 5 MB each; checked by content, not just name). `400` with `fields` on bad input; `409 already_applied` / `job_closed`; `403 own_job` |
+| `GET /api/applications/{id}/attachments/{file_id}/` | The applicant, the job's household, or the admin. Application payloads list each file's `url` |
 | `GET /api/me/applications/` | `counts {total, submitted, under_review, hired, rejected}` for the summary cards / tabs, rows with job + household + daily pay + status. Params: `status`, `q` (job title, location or household name) |
 | `DELETE /api/applications/{id}/` | Withdraw (not allowed once hired) |
 
 Application statuses: `submitted`, `under_review`, `hired`, `rejected` (shown as "Not selected").
+
+## Admin (the one admin account only)
+
+`403 admin_only` for everyone else. The pages that use these live at `/admin-panel/`.
+
+| Method & path | Notes |
+|---|---|
+| `PATCH /api/admin/users/{id}/` | `{is_active: true\|false}`. Deactivated people can't sign in. The admin account can't be deactivated |
+| `PATCH /api/admin/jobs/{id}/` | `{status: "active"\|"closed"}`. `409 work_date_passed` when reopening a past job |
+| `DELETE /api/admin/jobs/{id}/` | Removes the job, its applications and their files |
+
+Application payloads (applicant and household views) now include `skills`, `work_proof_note`, `proof_links` and `attachments`.
 
 ## Not included (yet)
 

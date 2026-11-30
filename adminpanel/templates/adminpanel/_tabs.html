@@ -1,0 +1,7 @@
+<nav class="ap-tabs" aria-label="Filter">
+  {% for tab_item in tabs %}
+  <a href="{{ request.path }}{% if tab_item.query %}?{{ tab_item.query }}{% endif %}" class="ap-tabs__item{% if tab_item.active %} is-active{% endif %}"{% if tab_item.active %} aria-current="true"{% endif %}>
+    {{ tab_item.label }} <span class="ap-tabs__count">{{ tab_item.count }}</span>
+  </a>
+  {% endfor %}
+</nav>

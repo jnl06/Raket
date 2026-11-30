@@ -1,0 +1,84 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Applications{% endblock %}
+
+{% block content %}
+<header class="ap-head">
+  <div>
+    <h1>Applications</h1>
+    <p class="ap-head__sub">What job seekers sent: their skills, a message and proof of their work. Open one to see everything.</p>
+  </div>
+</header>
+
+<div class="ap-tools">
+  {% include "adminpanel/_tabs.html" %}
+  {% include "adminpanel/_search.html" with placeholder="Search person, job or skill" %}
+</div>
+
+{% if applications %}
+<div class="ap-table-wrap">
+  <div class="ap-scroll">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th scope="col">Applicant</th>
+          <th scope="col">Job</th>
+          <th scope="col">Skills</th>
+          <th scope="col">Proof of work</th>
+          <th scope="col">Applied</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="sr-only">Open</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td class="ap-cell--main">
+            <div class="ap-person">
+              <span class="avatar" aria-hidden="true">{{ app.applicant_name|slice:":1"|upper }}</span>
+              <div>
+                <p class="ap-person__name">{{ app.applicant_name }}</p>
+                <p class="ap-person__sub">{{ app.applicant.email }}</p>
+              </div>
+            </div>
+          </td>
+          <td data-label="Job"><span class="ap-title"><a href="{% url 'jobs:job_detail' app.job.pk %}">{{ app.job.title }}</a></span></td>
+          <td data-label="Skills">
+            {% if app.skills_shown %}
+            <ul class="ap-chips">
+              {% for skill in app.skills_shown %}<li class="chip">{{ skill }}</li>{% endfor %}
+              {% if app.skills_more %}<li class="chip chip--muted">+{{ app.skills_more }}</li>{% endif %}
+            </ul>
+            {% else %}<span class="muted">None sent</span>{% endif %}
+          </td>
+          <td data-label="Proof of work">
+            <span class="ap-proof">
+              {% if app.file_count %}<span>{{ app.file_count }} file{{ app.file_count|pluralize }}</span>{% endif %}
+              {% if app.link_count %}<span>{{ app.link_count }} link{{ app.link_count|pluralize }}</span>{% endif %}
+              {% if app.work_proof_note %}<span>Written note</span>{% endif %}
+              {% if not app.file_count and not app.link_count and not app.work_proof_note %}<span class="muted">Nothing attached</span>{% endif %}
+            </span>
+          </td>
+          <td data-label="Applied">{{ app.created_at|date:"M j, Y" }}</td>
+          <td data-label="Status"><span class="ap-pill ap-pill--{{ app.status }}">{{ app.get_status_display }}</span></td>
+          <td class="ap-cell--end"><a href="{% url 'adminpanel:application_detail' app.pk %}" class="btn btn--ghost btn--sm">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "adminpanel/_pager.html" %}
+{% else %}
+<div class="ap-table-wrap ap-empty">
+  {% if q or tab %}
+  <h2>No applications match.</h2>
+  <p>Try different words, or clear the search.</p>
+  <a href="{% url 'adminpanel:applications' %}" class="btn btn--ghost btn--sm">Show all applications</a>
+  {% else %}
+  <h2>No one has applied yet.</h2>
+  <p>Applications from job seekers show up here.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,6 @@
+import uuid
 from decimal import Decimal
+from pathlib import Path
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -164,6 +166,12 @@ class Job(models.Model):
         return self.status == self.Status.ACTIVE and self.work_date >= timezone.localdate()
 
 
+def attachment_upload_path(instance, filename):
+    """Stored under a random name; the original name is kept in ``original_name``."""
+    ext = Path(filename).suffix.lower()
+    return f"applications/job_{instance.application.job_id}/{uuid.uuid4().hex}{ext}"
+
+
 class Application(models.Model):
     class Status(models.TextChoices):
         SUBMITTED = "submitted", "Submitted"
@@ -178,6 +186,14 @@ class Application(models.Model):
         related_name="applications",
     )
     cover_note = models.TextField(blank=True)
+    # What the seeker sends in the Apply pop-up so the household can judge them.
+    skills = models.CharField(max_length=350, blank=True, help_text="Comma separated")
+    work_proof_note = models.TextField(
+        blank=True, help_text="Past work, in the applicant's words."
+    )
+    proof_links = models.JSONField(
+        default=list, blank=True, help_text="Links to photos, a page or a portfolio."
+    )
     status = models.CharField(
         max_length=15,
         choices=Status.choices,
@@ -197,3 +213,34 @@ class Application(models.Model):
 
     def __str__(self):
         return f"{self.applicant} -> {self.job} ({self.status})"
+
+    @property
+    def skill_list(self):
+        return [s.strip() for s in self.skills.split(",") if s.strip()]
+
+    @property
+    def has_proof(self):
+        return bool(self.work_proof_note or self.proof_links or self.attachments.all())
+
+
+class ApplicationAttachment(models.Model):
+    """A photo or PDF an applicant attached as proof of their work."""
+
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="attachments"
+    )
+    file = models.FileField(upload_to=attachment_upload_path)
+    original_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.original_name} ({self.application_id})"
+
+    @property
+    def is_image(self):
+        return self.content_type.startswith("image/")

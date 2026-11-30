@@ -7,6 +7,8 @@ from ``static/js/auth.js``.
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from .models import is_site_admin
+
 
 def _safe_next(request):
     """The ?next= address, only if it points back at this site."""
@@ -20,6 +22,8 @@ def _safe_next(request):
 def signin(request):
     next_url = _safe_next(request)
     if request.user.is_authenticated:
+        if not next_url and is_site_admin(request.user):
+            return redirect('adminpanel:overview')
         return redirect(next_url or 'jobs:home')
     return render(request, 'accounts/signin.html', {'next': next_url})
 

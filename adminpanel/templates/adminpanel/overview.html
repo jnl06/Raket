@@ -1,0 +1,98 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<header class="ap-head">
+  <div>
+    <h1>Overview</h1>
+  </div>
+</header>
+
+<p class="ap-lede">
+  {% if jobs.open_now %}{{ jobs.open_now }} job{{ jobs.open_now|pluralize }} {{ jobs.open_now|pluralize:"is,are" }} open for applicants{% else %}No jobs are open for applicants right now{% endif %}{% if pipeline.0.count %}, and {{ pipeline.0.count }} application{{ pipeline.0.count|pluralize }} {{ pipeline.0.count|pluralize:"is,are" }} waiting for a household to respond{% endif %}.
+</p>
+
+<dl class="ap-glance">
+  <div>
+    <dt>People</dt>
+    <dd>{{ by_role.seekers }} job seeker{{ by_role.seekers|pluralize }} and {{ by_role.providers }} job provider{{ by_role.providers|pluralize }}{% if by_role.new_this_week %}. {{ by_role.new_this_week }} joined this week{% endif %}</dd>
+  </div>
+  <div>
+    <dt>Jobs</dt>
+    <dd>{{ jobs.total }} posted, {{ jobs.closed }} closed</dd>
+  </div>
+  <div>
+    <dt>Applications</dt>
+    <dd>{{ apps.total }} sent{% if apps.this_week %}, {{ apps.this_week }} this week{% endif %}</dd>
+  </div>
+</dl>
+
+<section class="ap-pipeline" aria-labelledby="pipeline-title">
+  <h2 id="pipeline-title">Where applications stand</h2>
+  {% if apps.total %}
+  <div class="ap-pipeline__bar" role="img" aria-label="{% for step in pipeline %}{{ step.count }} {{ step.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+    {% for step in pipeline %}{% if step.count %}<span class="ap-pipeline__seg ap-pipeline__seg--{{ step.value }}" style="flex: {{ step.count }} 1 0"></span>{% endif %}{% endfor %}
+  </div>
+  <dl class="ap-pipeline__legend">
+    {% for step in pipeline %}
+    <div>
+      <span class="ap-pipeline__swatch ap-pipeline__seg--{{ step.value }}" aria-hidden="true"></span>
+      <dt>{{ step.label }}</dt>
+      <dd>{{ step.count }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p class="ap-pipeline__empty">No one has applied yet. Applications will show up here as they come in.</p>
+  {% endif %}
+</section>
+
+<div class="ap-split">
+  <section class="ap-panel" aria-labelledby="waiting-title">
+    <div class="ap-panel__head">
+      <h2 id="waiting-title">Waiting the longest</h2>
+      <a href="{% url 'adminpanel:applications' %}?tab=submitted" class="ap-link">See all</a>
+    </div>
+    {% if waiting %}
+    <ul class="ap-list">
+      {% for app in waiting %}
+      <li>
+        <a class="ap-row" href="{% url 'adminpanel:application_detail' app.pk %}">
+          <span class="ap-row__main">
+            <span class="ap-row__title">{{ app.applicant.profile.full_name|default:app.applicant.get_username }}</span>
+            <span class="ap-row__sub" style="display:block">for {{ app.job.title }}</span>
+          </span>
+          <span class="ap-row__aside">{% if app.days_waiting == 0 %}Today{% elif app.days_waiting == 1 %}1 day{% else %}{{ app.days_waiting }} days{% endif %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ap-panel__empty">Nothing is waiting. Every application has been looked at.</p>
+    {% endif %}
+  </section>
+
+  <section class="ap-panel" aria-labelledby="people-title">
+    <div class="ap-panel__head">
+      <h2 id="people-title">Newest people</h2>
+      <a href="{% url 'adminpanel:people' %}" class="ap-link">See all</a>
+    </div>
+    {% if newest_people %}
+    <ul class="ap-list">
+      {% for person in newest_people %}
+      <li class="ap-row ap-row--person">
+        <span class="avatar" aria-hidden="true">{{ person.profile.full_name|default:person.get_username|slice:":1"|upper }}</span>
+        <span class="ap-row__main">
+          <span class="ap-row__title">{{ person.profile.full_name|default:person.get_username }}</span>
+          <span class="ap-row__sub" style="display:block">{{ person.profile.get_role_display|default:"No profile" }}, joined {{ person.date_joined|date:"M j" }}</span>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ap-panel__empty">No one has signed up yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

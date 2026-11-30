@@ -69,7 +69,7 @@ def my_applications(request):
     base = Application.objects.filter(applicant=request.user)
     status = clean_choice(request.GET.get("status"), Application.Status.choices)
     qs = base.filter(status=status) if status else base
-    qs = qs.select_related("job", "job__posted_by", "job__posted_by__profile")
+    qs = qs.select_related("job", "job__posted_by", "job__posted_by__profile").prefetch_related("attachments")
     page = Paginator(qs, PER_PAGE).get_page(request.GET.get("page"))
     return render(
         request,
@@ -127,11 +127,17 @@ def manage_applicants(request):
 
     status = clean_choice(request.GET.get("status"), Application.Status.choices)
     qs = base.filter(status=status) if status else base
-    qs = qs.select_related("job", "applicant", "applicant__profile").order_by("created_at", "id")
+    qs = (
+        qs.select_related("job", "applicant", "applicant__profile")
+        .prefetch_related("attachments")
+        .order_by("created_at", "id")
+    )
     page = Paginator(qs, PER_PAGE).get_page(request.GET.get("page"))
     for app in page.object_list:
         app.profile = get_profile(app.applicant)
-        app.skills = [x.strip() for x in app.profile.skills.split(",") if x.strip()]
+        # What they sent with this application; older applications fall back to their profile.
+        app.skills = app.skill_list or [x.strip() for x in app.profile.skills.split(",") if x.strip()]
+        app.files = list(app.attachments.all())
         app.actions = _owner_actions(app)
 
     extra = {"job": job.pk} if job else {}

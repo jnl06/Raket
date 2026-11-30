@@ -385,24 +385,27 @@ class ApplicationFlowTests(ApiTestCase):
         self.assertEqual(self.post(Client(), "job_apply", job_id=self.job.pk).status_code, 401)
         self.assertEqual(self.post(self.client_for(self.provider), "job_apply", job_id=self.job.pk).status_code, 403)
 
-        r = self.post(c, "job_apply", {"cover_note": "I'm available."}, job_id=self.job.pk)
+        r = self.post(c, "job_apply", {"cover_note": "I'm available.", "skills": ["Cleaning"]}, job_id=self.job.pk)
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()["application"]["status"]["value"], "submitted")
         self.assertEqual(r.json()["application"]["job"]["household"], "Reyes")
-        self.assertEqual(self.post(c, "job_apply", job_id=self.job.pk).status_code, 409)
+        self.assertEqual(self.post(c, "job_apply", {"skills": ["Cleaning"]}, job_id=self.job.pk).status_code, 409)
 
         detail = self.get(c, "job_detail", job_id=self.job.pk).json()["job"]
         self.assertEqual(detail["my_application"]["status"], "submitted")
 
         self.job.status = "closed"
         self.job.save()
-        self.assertEqual(self.post(self.client_for(self.seeker2), "job_apply", job_id=self.job.pk).status_code, 409)
+        self.assertEqual(
+            self.post(self.client_for(self.seeker2), "job_apply", {"skills": ["Cleaning"]}, job_id=self.job.pk).status_code,
+            409,
+        )
         # an applicant can still open the closed job they applied to
         self.assertEqual(self.get(c, "job_detail", job_id=self.job.pk).status_code, 200)
 
     def test_cannot_apply_after_the_work_date_has_passed(self):
         Job.objects.filter(pk=self.job.pk).update(work_date=date.today() - timedelta(days=1))
-        r = self.post(self.client_for(self.seeker), "job_apply", job_id=self.job.pk)
+        r = self.post(self.client_for(self.seeker), "job_apply", {"skills": ["Cleaning"]}, job_id=self.job.pk)
         self.assertEqual(r.status_code, 409)
         self.assertEqual(r.json()["error"]["code"], "job_closed")
 

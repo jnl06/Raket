@@ -6,6 +6,7 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'css/job_detail.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/apply.css' %}?v=1">
 {% endblock %}
 
 {% block content %}
@@ -80,19 +81,78 @@
         <div class="apply">
         {% if apply_state == 'can_apply' %}
         <div data-apply data-url="{% url 'api:job_apply' job_id=job.pk %}">
-          <button type="button" class="btn btn--primary btn--lg btn--block" data-apply-open aria-expanded="false" aria-controls="apply-panel">Apply now</button>
-
-          <form class="apply-panel" id="apply-panel" hidden novalidate>
-            <label for="cover_note">Message to the household <span class="optional">(required)</span></label>
-            <textarea id="cover_note" name="cover_note" class="textarea" rows="4" maxlength="2000" placeholder="Introduce yourself, and mention any experience or when you're available."></textarea>
-            <p class="apply-error" role="alert" data-apply-error hidden></p>
-            <div class="apply-actions">
-              <button type="submit" class="btn btn--primary">Submit application</button>
-              <button type="button" class="btn btn--ghost" data-apply-cancel>Cancel</button>
-            </div>
-          </form>
-
+          <button type="button" class="btn btn--primary btn--lg btn--block" data-apply-open aria-haspopup="dialog">Apply now</button>
           <p class="apply-done" role="status" data-apply-done hidden></p>
+
+          <dialog class="apply-dialog" aria-labelledby="apply-title" data-apply-dialog>
+            <form class="apply-form" novalidate data-apply-form>
+              <header class="apply-form__head">
+                <div> 
+                  <h2 id="apply-title">Apply for {{ job.title }}</h2>
+                  <p>{{ job.household_name }}, {{ job.location }}</p>
+                </div>
+                <button type="button" class="apply-close" aria-label="Close" data-apply-close>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+              </header>
+
+              <div class="apply-form__body">
+                <p class="apply-error" role="alert" data-apply-error hidden></p>
+
+                <section class="apply-field" aria-labelledby="skills-label">
+                  <label id="skills-label" for="skill-input">Your skills <span class="apply-req">(required)</span></label>
+                  <p class="apply-help">What can you do well for this job? Add a few, one at a time.</p>
+                  <div class="skillbox" data-skillbox>
+                    <ul class="skillbox__list" data-skill-list></ul>
+                    <input id="skill-input" class="skillbox__input" type="text" maxlength="30" autocomplete="off" placeholder="Type a skill and press Enter" data-skill-input>
+                  </div>
+                  <input type="hidden" name="skills" value="{{ profile_skills }}" data-skills-initial>
+                  <ul class="apply-ideas" aria-label="Skill ideas">
+                    {% for idea in skill_ideas %}<li><button type="button" class="apply-idea" data-skill-add="{{ idea }}">+ {{ idea }}</button></li>{% endfor %}
+                  </ul>
+                  <p class="apply-field__error" data-error-for="skills" role="alert"></p>
+                </section>
+
+                <section class="apply-field apply-field--group" aria-labelledby="proof-heading">
+                  <h3 id="proof-heading">Proof of your work</h3>
+                  <p class="apply-help">Show the household what you have done before. Add any of these.</p>
+
+                  <label for="work_proof_note">What you have done before <span class="optional">(optional)</span></label>
+                  <textarea id="work_proof_note" name="work_proof_note" class="textarea" rows="3" maxlength="1500" placeholder="For example: I have cleaned homes in Lucena for 2 years. I can bring my own supplies."></textarea>
+                  <p class="apply-field__error" data-error-for="work_proof_note" role="alert"></p>
+
+                  <label for="proof-link">Links to your work <span class="optional">(optional)</span></label>
+                  <div class="linkrow">
+                    <input id="proof-link" class="input" type="text" inputmode="url" autocomplete="off" placeholder="facebook.com/yourpage or a photo link" data-link-input>
+                    <button type="button" class="btn btn--ghost" data-link-add>Add link</button>
+                  </div>
+                  <ul class="linklist" data-link-list></ul>
+                  <p class="apply-field__error" data-error-for="proof_links" role="alert"></p>
+
+                  <span class="apply-label" id="files-label">Photos or a PDF <span class="optional">(optional)</span></span>
+                  <label class="dropzone" for="proof-files" data-dropzone>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+                    <span class="dropzone__title">Add photos or a PDF</span>
+                    <span class="dropzone__hint">Drop files here or tap to choose. JPG, PNG, WebP or PDF, up to 5 files, 5 MB each.</span>
+                  </label>
+                  <input id="proof-files" class="sr-only" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" aria-labelledby="files-label" data-file-input>
+                  <ul class="filelist" data-file-list></ul>
+                  <p class="apply-field__error" data-error-for="attachments" role="alert"></p>
+                </section>
+
+                <section class="apply-field">
+                  <label for="cover_note">Message to the household <span class="optional">(optional)</span></label>
+                  <textarea id="cover_note" name="cover_note" class="textarea" rows="3" maxlength="2000" placeholder="Say hello, and tell them when you are free to start."></textarea>
+                  <p class="apply-field__error" data-error-for="cover_note" role="alert"></p>
+                </section>
+              </div>
+
+              <footer class="apply-form__foot">
+                <button type="button" class="btn btn--ghost" data-apply-close>Cancel</button>
+                <button type="submit" class="btn btn--primary">Send application</button>
+              </footer>
+            </form>
+          </dialog>
         </div>
 
         {% elif apply_state == 'applied' %}
@@ -101,6 +161,17 @@
             You applied on {{ application.created_at|date:"M j, Y" }}.<br>
             Status: <strong>{{ application.get_status_display }}</strong>
           </p>
+          {% if application.skill_list or application.has_proof %}
+          <div class="apply-sent">
+            <p class="apply-sent__title">What you sent</p>
+            {% if application.skill_list %}<ul class="apply-sent__chips">{% for skill in application.skill_list %}<li class="chip">{{ skill }}</li>{% endfor %}</ul>{% endif %}
+            {% with files=application.attachments.all|length links=application.proof_links|length %}
+            {% if files or links or application.work_proof_note %}
+            <p class="apply-sent__proof">Proof of work:{% if application.work_proof_note %} a note{% if files or links %},{% endif %}{% endif %}{% if links %} {{ links }} link{{ links|pluralize }}{% if files %},{% endif %}{% endif %}{% if files %} {{ files }} file{{ files|pluralize }}{% endif %}</p>
+            {% endif %}
+            {% endwith %}
+          </div>
+          {% endif %}
           {% if application.status != 'hired' %}
           <button type="button" class="btn btn--ghost btn--block" data-withdraw>Withdraw application</button>
           <p class="apply-error" role="alert" data-apply-error hidden></p>
@@ -132,6 +203,6 @@
 
 {% block extra_js %}
 {% if apply_state == 'can_apply' or apply_state == 'applied' %}
-<script src="{% static 'js/job_apply.js' %}?v=1"></script>
+<script src="{% static 'js/job_apply.js' %}?v=2"></script>
 {% endif %}
 {% endblock %}

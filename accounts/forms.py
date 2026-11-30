@@ -34,7 +34,7 @@ class SignupForm(UserCreationForm):
     )
 
     role = forms.ChoiceField(
-        choices=Profile.Role.choices,
+        choices=[c for c in Profile.Role.choices if c[0] in Profile.SIGNUP_ROLES],
         initial=Profile.Role.SEEKER,
         widget=forms.HiddenInput()
     )

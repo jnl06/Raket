@@ -5,7 +5,7 @@
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'css/jobs.css' %}?v=6">
-  <link rel="stylesheet" href="{% static 'css/manage.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/manage.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -33,6 +33,10 @@
           <li>Work date: {{ app.job.work_date|date:"M j, Y" }}</li>
           <li>Applied {{ app.created_at|date:"M j, Y" }}</li>
         </ul>
+        {% if app.skill_list %}<ul class="row-card__chips">{% for skill in app.skill_list %}<li class="chip">{{ skill }}</li>{% endfor %}</ul>{% endif %}
+        {% with files=app.attachments.all|length links=app.proof_links|length %}
+        {% if files or links %}<p class="row-card__sub" style="margin-top:10px">Proof sent:{% if links %} {{ links }} link{{ links|pluralize }}{% if files %},{% endif %}{% endif %}{% if files %} {{ files }} file{{ files|pluralize }}{% endif %}</p>{% endif %}
+        {% endwith %}
         {% if app.cover_note %}<p class="row-card__note">“{{ app.cover_note|truncatechars:160 }}”</p>{% endif %}
         <p class="row-card__error" role="alert" data-error hidden></p>
       </div>

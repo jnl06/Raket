@@ -20,7 +20,10 @@
       credentials: "same-origin",
       headers: { Accept: "application/json", "X-CSRFToken": csrfToken() },
     };
-    if (body !== undefined) {
+    if (body instanceof FormData) {
+      // Files: let the browser set the multipart Content-Type (it adds the boundary).
+      options.body = body;
+    } else if (body !== undefined) {
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(body);
     }
@@ -51,6 +54,8 @@
   window.RaketAPI = {
     get: function (url) { return request("GET", url); },
     post: function (url, body) { return request("POST", url, body || {}); },
+    // post(url, FormData) already works; this name just makes call sites read clearly.
+    postForm: function (url, formData) { return request("POST", url, formData); },
     patch: function (url, body) { return request("PATCH", url, body || {}); },
     del: function (url) { return request("DELETE", url); },
   };

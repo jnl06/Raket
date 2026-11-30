@@ -19,6 +19,19 @@ from .queries import (
 
 JOBS_PER_PAGE = 10
 
+# One-tap skill ideas in the Apply pop-up, by kind of work.
+SKILL_IDEAS = {
+    "house_cleaning": ["Sweeping and mopping", "Deep cleaning", "Bathroom cleaning", "Window cleaning"],
+    "babysitter": ["Childcare", "First aid", "Homework help", "Meal prep for kids"],
+    "cook_kitchen_helper": ["Home cooking", "Meal prep", "Baking", "Kitchen cleanup"],
+    "laundry": ["Hand washing", "Ironing", "Folding", "Stain removal"],
+    "gardening": ["Lawn mowing", "Pruning", "Planting", "Watering plants"],
+    "driver_delivery": ["Driver's license", "Motorcycle delivery", "Knows local routes", "Careful with cargo"],
+    "errands": ["Grocery shopping", "Paying bills", "Pick-up and delivery", "Standing in line"],
+    "repairs": ["Plumbing", "Electrical", "Carpentry", "Painting"],
+    "other": ["Hardworking", "Always on time", "Heavy lifting", "Follows instructions"],
+}
+
 SORT_LABELS = {
     "relevance": "Relevance",
     "newest": "Newest",
@@ -168,4 +181,8 @@ def job_detail(request, pk):
         "application": application,
         "is_owner": is_owner,
     }
+    if apply_state == "can_apply":
+        # Start the skills box with what's already on their profile.
+        context["profile_skills"] = get_profile(user).skills
+        context["skill_ideas"] = SKILL_IDEAS.get(job.category, SKILL_IDEAS["other"])
     return render(request, "jobs/job_detail.html", context)

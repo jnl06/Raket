@@ -3,6 +3,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 def resume_upload_path(instance, filename):
@@ -16,6 +17,11 @@ class Profile(models.Model):
     class Role(models.TextChoices):
         SEEKER = "job_seeker", "Job Seeker"
         PROVIDER = "job_provider", "Job Provider"
+        # Runs the site. Never offered at sign-up; made with `manage.py create_admin`.
+        ADMIN = "admin", "Administrator"
+
+    # The only roles a person can pick for themselves when they sign up.
+    SIGNUP_ROLES = (Role.SEEKER, Role.PROVIDER)
 
     class Availability(models.TextChoices):
         FULL_TIME = "full_time", "Full-time"
@@ -36,6 +42,16 @@ class Profile(models.Model):
     resume = models.FileField(upload_to=resume_upload_path, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            # The database itself allows one administrator account, and no more.
+            models.UniqueConstraint(
+                fields=["role"],
+                condition=Q(role="admin"),
+                name="only_one_admin_account",
+            ),
+        ]
+
     def __str__(self):
         return f"{self.full_name} ({self.get_role_display()})"
 
@@ -46,6 +62,10 @@ class Profile(models.Model):
     @property
     def is_seeker(self):
         return self.role == self.Role.SEEKER
+
+    @property
+    def is_admin(self):
+        return self.role == self.Role.ADMIN
 
 
 def get_profile(user):
@@ -59,6 +79,16 @@ def get_profile(user):
             role=Profile.Role.PROVIDER if user.is_superuser else Profile.Role.SEEKER,
         )
         return profile
+
+
+def is_site_admin(user):
+    """True only for the one administrator account (never creates a profile)."""
+    if not (user and user.is_authenticated and user.is_active):
+        return False
+    try:
+        return user.profile.role == Profile.Role.ADMIN
+    except Profile.DoesNotExist:
+        return False
 
 
 def display_name(user):

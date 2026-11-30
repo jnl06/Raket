@@ -1,0 +1,88 @@
+{% extends "adminpanel/base.html" %}
+
+{% block title %}{{ applicant_name }}, {{ app.job.title }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'adminpanel:applications' %}" class="ap-back">&larr; All applications</a>
+
+<header class="ap-head">
+  <div>
+    <h1>{{ applicant_name }}</h1>
+    <p class="ap-head__sub">Applied for {{ app.job.title }} on {{ app.created_at|date:"F j, Y" }}.</p>
+  </div>
+  <span class="ap-pill ap-pill--{{ app.status }}">{{ app.get_status_display }}</span>
+</header>
+
+<div class="ap-detail">
+  <div class="ap-stack">
+    <section class="ap-panel ap-section" aria-labelledby="skills-title">
+      <h2 id="skills-title">Skills</h2>
+      {% if app.skill_list %}
+      <ul class="ap-chips">{% for skill in app.skill_list %}<li class="chip chip--lime">{{ skill }}</li>{% endfor %}</ul>
+      {% else %}<p class="ap-none">No skills were sent with this application.</p>{% endif %}
+    </section>
+
+    <section class="ap-panel ap-section" aria-labelledby="proof-title">
+      <h2 id="proof-title">Proof of work</h2>
+      {% if app.work_proof_note %}<p class="ap-text">{{ app.work_proof_note }}</p>{% endif %}
+
+      {% if app.proof_links %}
+      <ul class="ap-links">
+        {% for link in app.proof_links %}<li><a href="{{ link }}" class="ap-link" target="_blank" rel="noopener noreferrer nofollow">{{ link }}</a></li>{% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if attachments %}
+      <ul class="ap-files">
+        {% for file in attachments %}
+        <li>
+          <a class="ap-file" href="{% url 'api:application_attachment' application_id=app.pk attachment_id=file.pk %}" target="_blank" rel="noopener">
+            {% if file.is_image %}
+              <img src="{% url 'api:application_attachment' application_id=app.pk attachment_id=file.pk %}" alt="{{ file.original_name }}" loading="lazy">
+            {% else %}
+              <span class="ap-file__doc"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M14.5 3.5v4.5H19M9 13h6M9 16.5h6"/></svg></span>
+            {% endif %}
+            <span class="ap-file__name">{{ file.original_name }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if not app.work_proof_note and not app.proof_links and not attachments %}
+      <p class="ap-none">Nothing was attached.</p>
+      {% endif %}
+    </section>
+
+    <section class="ap-panel ap-section" aria-labelledby="note-title">
+      <h2 id="note-title">Message to the household</h2>
+      {% if app.cover_note %}<blockquote class="ap-quote">{{ app.cover_note }}</blockquote>
+      {% else %}<p class="ap-none">No message.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="ap-stack" aria-label="Applicant and job">
+    <section class="ap-panel ap-section">
+      <h2 class="ap-side-title">Applicant</h2>
+      <dl class="ap-facts">
+        <div><dt>Email</dt><dd>{{ app.applicant.email|default:"–" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ profile.phone|default:"–" }}</dd></div>
+        <div><dt>Location</dt><dd>{{ profile.location|default:"–" }}</dd></div>
+        <div><dt>Joined</dt><dd>{{ app.applicant.date_joined|date:"M j, Y" }}</dd></div>
+        <div><dt>Account</dt><dd>{% if app.applicant.is_active %}Active{% else %}Deactivated{% endif %}</dd></div>
+      </dl>
+    </section>
+
+    <section class="ap-panel ap-section">
+      <h2 class="ap-side-title">Job</h2>
+      <dl class="ap-facts">
+        <div><dt>Title</dt><dd><a href="{% url 'jobs:job_detail' app.job.pk %}" class="ap-link">{{ app.job.title }}</a></dd></div>
+        <div><dt>Household</dt><dd>{{ app.job.household_name }}</dd></div>
+        <div><dt>Pay</dt><dd>{{ app.job.payment_phrase }}</dd></div>
+        <div><dt>Work date</dt><dd>{{ app.job.work_date|date:"M j, Y" }}</dd></div>
+        <div><dt>Post</dt><dd>{% if app.job.status == 'closed' %}Closed{% else %}Active{% endif %}</dd></div>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}
