@@ -57,6 +57,3 @@ and only the applicant, the household that posted the job, and the admin can ope
 python manage.py test
 ```
 
-## Environment (optional)
-
-`DJANGO_SECRET_KEY`, `DJANGO_DEBUG` (`0` in production), `DJANGO_ALLOWED_HOSTS`, `RAKET_FRONTEND_URL` (used in password-reset emails).
