@@ -58,20 +58,16 @@ class AdminTestCase(TestCase):
         return c
 
 
-class MultipleAdminTests(AdminTestCase):
-    def test_database_allows_more_than_one_admin(self):
+class OneAdminTests(AdminTestCase):
+    def test_database_allows_only_one_admin(self):
         other = User.objects.create_user(username="x@example.com", email="x@example.com", password=PASSWORD)
-        Profile.objects.create(user=other, role=Profile.Role.ADMIN, full_name="Second")
-        self.assertEqual(Profile.objects.filter(role=Profile.Role.ADMIN).count(), 2)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Profile.objects.create(user=other, role=Profile.Role.ADMIN, full_name="Second")
 
-    def test_create_admin_command_adds_a_second_admin(self):
-        import os
-        os.environ["RAKET_ADMIN_PASSWORD"] = PASSWORD
-        try:
+    def test_create_admin_command_refuses_a_second_admin(self):
+        with self.assertRaises(CommandError) as ctx:
             call_command("create_admin", email="second@example.com", stdout=StringIO())
-        finally:
-            del os.environ["RAKET_ADMIN_PASSWORD"]
-        self.assertEqual(Profile.objects.filter(role=Profile.Role.ADMIN).count(), 2)
+        self.assertIn("already exists", str(ctx.exception))
 
     def test_create_admin_command_makes_the_admin(self):
         Profile.objects.filter(role=Profile.Role.ADMIN).delete()

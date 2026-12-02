@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
-import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,23 +30,8 @@ SECRET_KEY = os.environ.get(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = [
-    '127.0.0.1',
-    'localhost',
-] + [
-    h.strip()
-    for h in os.environ.get(
-        'DJANGO_ALLOWED_HOSTS',
-        'raket-bqdm.onrender.com'
-    ).split(',')
-    if h.strip()
-]
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
 
-CSRF_TRUSTED_ORIGINS = [
-    'https://raket-bqdm.onrender.com',
-    'http://127.0.0.1:8000',
-    'http://localhost:8000',
-]
 
 # Application definition
 
@@ -100,11 +84,10 @@ WSGI_APPLICATION = 'Raket.wsgi.application'
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
 DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-        ssl_require=not DEBUG,
-    )
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
 }
 
 

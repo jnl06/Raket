@@ -1,3 +1,9 @@
+"""Sign in / Sign up / password reset pages.
+
+These pages only render the forms. The actual work (creating the account, checking the
+password, starting the session) is done by the JSON API in ``api/views_auth.py``, called
+from ``static/js/auth.js``.
+"""
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 
