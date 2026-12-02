@@ -38,13 +38,13 @@ ALLOWED_HOSTS = [
     for h in os.environ.get(
         'DJANGO_ALLOWED_HOSTS',
         'raket-bqdm.onrender.com'
-        'raket-8esxqsbrn-jnl06s-projects.vercel.app'
+        'raket.vercel.app'
     ).split(',')
     if h.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    '.vercel.app',
+    'raket.vercel.app',
     'https://raket-bqdm.onrender.com',
     'http://127.0.0.1:8000',
     'http://localhost:8000',
