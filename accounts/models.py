@@ -3,7 +3,6 @@ from pathlib import Path
 
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
 
 
 def resume_upload_path(instance, filename):
@@ -42,16 +41,6 @@ class Profile(models.Model):
     resume = models.FileField(upload_to=resume_upload_path, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    class Meta:
-        constraints = [
-            # The database itself allows one administrator account, and no more.
-            models.UniqueConstraint(
-                fields=["role"],
-                condition=Q(role="admin"),
-                name="only_one_admin_account",
-            ),
-        ]
-
     def __str__(self):
         return f"{self.full_name} ({self.get_role_display()})"
 
@@ -82,7 +71,7 @@ def get_profile(user):
 
 
 def is_site_admin(user):
-    """True only for the one administrator account (never creates a profile)."""
+    """True for any administrator account (never creates a profile)."""
     if not (user and user.is_authenticated and user.is_active):
         return False
     try:

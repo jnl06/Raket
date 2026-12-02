@@ -66,7 +66,7 @@ applicants, Applied jobs, Log in and Sign up.
 
 Application statuses: `submitted`, `under_review`, `hired`, `rejected` (shown as "Not selected").
 
-## Admin (the one admin account only)
+## Admin (admin accounts only)
 
 `403 admin_only` for everyone else. The pages that use these live at `/admin-panel/`.
 

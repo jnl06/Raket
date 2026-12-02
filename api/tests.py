@@ -84,7 +84,7 @@ class AuthTests(ApiTestCase):
             "role": "job_seeker",
             "full_name": "Maria Santos",
             "email": "Maria@Example.com",
-            "phone": "+63 917 123 4567",
+            "phone": "0917 123 4567",
             "password": PASSWORD,
             "confirm_password": PASSWORD,
             "agree_terms": True,

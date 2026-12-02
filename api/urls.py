@@ -37,7 +37,7 @@ urlpatterns = [
         apps.application_attachment,
         name="application_attachment",
     ),
-    # --- site admin (the one admin account only) ---
+    # --- site admin (admin accounts only) ---
     path("admin/users/<int:user_id>/", site_admin.admin_user, name="admin_user"),
     path("admin/jobs/<int:job_id>/", site_admin.admin_job, name="admin_job"),
 ]

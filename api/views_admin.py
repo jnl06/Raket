@@ -1,4 +1,4 @@
-"""Actions for the admin panel. Only the one administrator account may call these."""
+"""Actions for the admin panel. Only administrator accounts may call these."""
 from django.contrib.auth import get_user_model
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404

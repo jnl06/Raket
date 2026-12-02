@@ -1,9 +1,3 @@
-"""The admin panel: overview, people, jobs and applications.
-
-Only the one administrator account can open these pages (see ``admin_only``). Lists are
-rendered on the server; the actions (deactivate a person, close or delete a job) call
-the JSON API in ``api/views_admin.py`` from ``static/js/adminpanel.js``.
-"""
 from datetime import timedelta
 from functools import wraps
 from urllib.parse import urlencode

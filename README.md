@@ -10,7 +10,7 @@ venv\Scripts\activate        # Windows
 # source venv/bin/activate   # macOS / Linux
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py create_admin     # the one admin account (see below)
+python manage.py create_admin     # make an admin account (see below)
 python manage.py runserver
 ```
 
@@ -33,7 +33,7 @@ Raket/                 repo root
 
 ## Admin account
 
-Raket has exactly one admin. Create it once:
+Raket can have many admins. Create each one with:
 
 ```bash
 python manage.py create_admin --email you@example.com --name "Your Name"
@@ -41,7 +41,7 @@ python manage.py create_admin --email you@example.com --name "Your Name"
 
 Sign in at `/signin/` with that email and you land on the admin panel (`/admin-panel/`):
 overview, people (deactivate / reactivate), jobs (close, reopen, delete) and applications
-(skills and proof of work). The database allows only one admin, nobody can sign up as one,
+(skills and proof of work). Nobody can sign up as an admin,
 and every other account gets a 404 on the panel. Use `create_admin`, not `createsuperuser`.
 
 ## Applying with skills and proof of work
